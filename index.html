@@ -82,8 +82,17 @@
       .summary {
         display: grid;
         gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         margin-bottom: 24px;
+      }
+
+      .summary-section {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+
+      .summary-separator {
+        height: 8px;
       }
 
       .stat {
@@ -215,6 +224,7 @@
       <div class="legend">
         <span><i style="background: var(--tax)"></i> Federal tax</span>
         <span><i style="background: #f59e0b"></i> SC state tax</span>
+        <span><i style="background: #8b5cf6"></i> 401(k) deduction</span>
         <span><i style="background: var(--net)"></i> Remaining pay</span>
       </div>
 
@@ -285,43 +295,58 @@
         const grossPerPaycheck = annualSalary / paychecks;
         const annualFederalTax = calculateProgressiveTax(annualSalary, federalTaxBrackets);
         const annualStateTax = calculateProgressiveTax(annualSalary, southCarolinaTaxBrackets);
-        const annualNet = annualSalary - annualFederalTax - annualStateTax;
+        const annual401kDeduction = grossPerPaycheck * 0.11 * paychecks;
+        const annualNet = annualSalary - annualFederalTax - annualStateTax - annual401kDeduction;
         const averageFederalTaxPerPaycheck = annualFederalTax / paychecks;
         const averageStateTaxPerPaycheck = annualStateTax / paychecks;
+        const average401kPerPaycheck = annual401kDeduction / paychecks;
         const averageNetPerPaycheck = annualNet / paychecks;
 
         summary.innerHTML = `
-          <div class="stat">
-            <div class="label">Annual salary</div>
-            <div class="value">${formatCurrency(annualSalary)}</div>
+          <div class="summary-section">
+            <div class="stat">
+              <div class="label">Annual salary</div>
+              <div class="value">${formatCurrency(annualSalary)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Per paycheck</div>
+              <div class="value">${formatCurrency(grossPerPaycheck)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Federal tax / paycheck</div>
+              <div class="value">${formatCurrency(averageFederalTaxPerPaycheck)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">SC tax / paycheck</div>
+              <div class="value">${formatCurrency(averageStateTaxPerPaycheck)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">401(k) / paycheck</div>
+              <div class="value">${formatCurrency(average401kPerPaycheck)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Take-home / paycheck</div>
+              <div class="value">${formatCurrency(averageNetPerPaycheck)}</div>
+            </div>
           </div>
-          <div class="stat">
-            <div class="label">Per paycheck</div>
-            <div class="value">${formatCurrency(grossPerPaycheck)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">Federal tax / paycheck</div>
-            <div class="value">${formatCurrency(averageFederalTaxPerPaycheck)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">SC tax / paycheck</div>
-            <div class="value">${formatCurrency(averageStateTaxPerPaycheck)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">Take-home / paycheck</div>
-            <div class="value">${formatCurrency(averageNetPerPaycheck)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">Annual federal tax</div>
-            <div class="value">${formatCurrency(annualFederalTax)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">Annual SC tax</div>
-            <div class="value">${formatCurrency(annualStateTax)}</div>
-          </div>
-          <div class="stat">
-            <div class="label">Annual take-home</div>
-            <div class="value">${formatCurrency(annualNet)}</div>
+          <div class="summary-separator"></div>
+          <div class="summary-section">
+            <div class="stat">
+              <div class="label">Annual federal tax</div>
+              <div class="value">${formatCurrency(annualFederalTax)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Annual SC tax</div>
+              <div class="value">${formatCurrency(annualStateTax)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Annual 401(k)</div>
+              <div class="value">${formatCurrency(annual401kDeduction)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Annual take-home</div>
+              <div class="value">${formatCurrency(annualNet)}</div>
+            </div>
           </div>
         `;
 
@@ -334,13 +359,15 @@
           const cumulativeStateTax = calculateProgressiveTax(cumulativeIncome, southCarolinaTaxBrackets);
           const federalTaxAmount = cumulativeFederalTax - previousFederalTax;
           const stateTaxAmount = cumulativeStateTax - previousStateTax;
+          const retirementContributionAmount = grossPerPaycheck * 0.11;
           previousFederalTax = cumulativeFederalTax;
           previousStateTax = cumulativeStateTax;
-          const netAmount = grossPerPaycheck - federalTaxAmount - stateTaxAmount;
+          const netAmount = grossPerPaycheck - federalTaxAmount - stateTaxAmount - retirementContributionAmount;
           const total = grossPerPaycheck;
           const federalWidth = total > 0 ? (federalTaxAmount / total) * 100 : 0;
           const stateWidth = total > 0 ? (stateTaxAmount / total) * 100 : 0;
-          const netWidth = 100 - federalWidth - stateWidth;
+          const retirementWidth = total > 0 ? (retirementContributionAmount / total) * 100 : 0;
+          const netWidth = 100 - federalWidth - stateWidth - retirementWidth;
 
           const row = document.createElement('div');
           row.className = 'row';
@@ -352,6 +379,9 @@
               </div>
               <div class="segment tax" style="width:${stateWidth}%; background: #f59e0b;">
                 <span class="tooltip">SC state tax: ${formatCurrency(stateTaxAmount)}</span>
+              </div>
+              <div class="segment" style="width:${retirementWidth}%; background: #8b5cf6;">
+                <span class="tooltip">401(k): ${formatCurrency(retirementContributionAmount)}</span>
               </div>
               <div class="segment net" style="width:${netWidth}%">
                 <span class="tooltip">Remaining pay: ${formatCurrency(netAmount)}</span>
