@@ -224,6 +224,8 @@
       <div class="legend">
         <span><i style="background: var(--tax)"></i> Federal tax</span>
         <span><i style="background: #f59e0b"></i> SC state tax</span>
+        <span><i style="background: #0ea5e9"></i> Social Security</span>
+        <span><i style="background: #14b8a6"></i> Medicare</span>
         <span><i style="background: #8b5cf6"></i> 401(k) deduction</span>
         <span><i style="background: var(--net)"></i> Remaining pay</span>
       </div>
@@ -252,6 +254,9 @@
         { limit: 64000, rate: 0.05 },
         { limit: Infinity, rate: 0.06 },
       ];
+      const socialSecurityWageBase = 184500;
+      const socialSecurityTaxRate = 0.062;
+      const medicareTaxRate = 0.0145;
       const salaryInput = document.getElementById('salary');
       const calculateButton = document.getElementById('calculate');
       const summary = document.getElementById('summary');
@@ -295,10 +300,14 @@
         const grossPerPaycheck = annualSalary / paychecks;
         const annualFederalTax = calculateProgressiveTax(annualSalary, federalTaxBrackets);
         const annualStateTax = calculateProgressiveTax(annualSalary, southCarolinaTaxBrackets);
+        const annualSocialSecurityTax = Math.min(annualSalary, socialSecurityWageBase) * socialSecurityTaxRate;
+        const annualMedicareTax = annualSalary * medicareTaxRate;
         const annual401kDeduction = grossPerPaycheck * 0.11 * paychecks;
-        const annualNet = annualSalary - annualFederalTax - annualStateTax - annual401kDeduction;
+        const annualNet = annualSalary - annualFederalTax - annualStateTax - annualSocialSecurityTax - annualMedicareTax - annual401kDeduction;
         const averageFederalTaxPerPaycheck = annualFederalTax / paychecks;
         const averageStateTaxPerPaycheck = annualStateTax / paychecks;
+        const averageSocialSecurityPerPaycheck = annualSocialSecurityTax / paychecks;
+        const averageMedicarePerPaycheck = annualMedicareTax / paychecks;
         const average401kPerPaycheck = annual401kDeduction / paychecks;
         const averageNetPerPaycheck = annualNet / paychecks;
 
@@ -321,6 +330,14 @@
               <div class="value">${formatCurrency(averageStateTaxPerPaycheck)}</div>
             </div>
             <div class="stat">
+              <div class="label">Social Security / paycheck</div>
+              <div class="value">${formatCurrency(averageSocialSecurityPerPaycheck)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Medicare / paycheck</div>
+              <div class="value">${formatCurrency(averageMedicarePerPaycheck)}</div>
+            </div>
+            <div class="stat">
               <div class="label">401(k) / paycheck</div>
               <div class="value">${formatCurrency(average401kPerPaycheck)}</div>
             </div>
@@ -340,6 +357,14 @@
               <div class="value">${formatCurrency(annualStateTax)}</div>
             </div>
             <div class="stat">
+              <div class="label">Annual Social Security</div>
+              <div class="value">${formatCurrency(annualSocialSecurityTax)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">Annual Medicare</div>
+              <div class="value">${formatCurrency(annualMedicareTax)}</div>
+            </div>
+            <div class="stat">
               <div class="label">Annual 401(k)</div>
               <div class="value">${formatCurrency(annual401kDeduction)}</div>
             </div>
@@ -353,21 +378,28 @@
         chart.innerHTML = '';
         let previousFederalTax = 0;
         let previousStateTax = 0;
+        let previousSocialSecurityTax = 0;
         for (let i = 1; i <= paychecks; i += 1) {
           const cumulativeIncome = i * grossPerPaycheck;
           const cumulativeFederalTax = calculateProgressiveTax(cumulativeIncome, federalTaxBrackets);
           const cumulativeStateTax = calculateProgressiveTax(cumulativeIncome, southCarolinaTaxBrackets);
+          const cumulativeSocialSecurityTax = Math.min(cumulativeIncome, socialSecurityWageBase) * socialSecurityTaxRate;
           const federalTaxAmount = cumulativeFederalTax - previousFederalTax;
           const stateTaxAmount = cumulativeStateTax - previousStateTax;
+          const socialSecurityTaxAmount = Math.max(0, cumulativeSocialSecurityTax - previousSocialSecurityTax);
+          const medicareTaxAmount = grossPerPaycheck * medicareTaxRate;
           const retirementContributionAmount = grossPerPaycheck * 0.11;
           previousFederalTax = cumulativeFederalTax;
           previousStateTax = cumulativeStateTax;
-          const netAmount = grossPerPaycheck - federalTaxAmount - stateTaxAmount - retirementContributionAmount;
+          previousSocialSecurityTax = cumulativeSocialSecurityTax;
+          const netAmount = grossPerPaycheck - federalTaxAmount - stateTaxAmount - socialSecurityTaxAmount - medicareTaxAmount - retirementContributionAmount;
           const total = grossPerPaycheck;
           const federalWidth = total > 0 ? (federalTaxAmount / total) * 100 : 0;
           const stateWidth = total > 0 ? (stateTaxAmount / total) * 100 : 0;
+          const socialSecurityWidth = total > 0 ? (socialSecurityTaxAmount / total) * 100 : 0;
+          const medicareWidth = total > 0 ? (medicareTaxAmount / total) * 100 : 0;
           const retirementWidth = total > 0 ? (retirementContributionAmount / total) * 100 : 0;
-          const netWidth = 100 - federalWidth - stateWidth - retirementWidth;
+          const netWidth = 100 - federalWidth - stateWidth - socialSecurityWidth - medicareWidth - retirementWidth;
 
           const row = document.createElement('div');
           row.className = 'row';
@@ -379,6 +411,12 @@
               </div>
               <div class="segment tax" style="width:${stateWidth}%; background: #f59e0b;">
                 <span class="tooltip">SC state tax: ${formatCurrency(stateTaxAmount)}</span>
+              </div>
+              <div class="segment" style="width:${socialSecurityWidth}%; background: #0ea5e9;">
+                <span class="tooltip">Social Security: ${formatCurrency(socialSecurityTaxAmount)}</span>
+              </div>
+              <div class="segment" style="width:${medicareWidth}%; background: #14b8a6;">
+                <span class="tooltip">Medicare: ${formatCurrency(medicareTaxAmount)}</span>
               </div>
               <div class="segment" style="width:${retirementWidth}%; background: #8b5cf6;">
                 <span class="tooltip">401(k): ${formatCurrency(retirementContributionAmount)}</span>
