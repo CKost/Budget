@@ -135,8 +135,37 @@
         height: 20px;
         background: rgba(148, 163, 184, 0.16);
         border-radius: 999px;
-        overflow: hidden;
+        overflow: visible;
         display: flex;
+        position: relative;
+      }
+
+      .bar .segment {
+        position: relative;
+        height: 100%;
+        min-width: 0;
+      }
+
+      .bar .segment .tooltip {
+        position: absolute;
+        top: -34px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.95);
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms ease;
+        z-index: 10;
+      }
+
+      .bar .segment:hover .tooltip {
+        opacity: 1;
       }
 
       .bar .tax {
@@ -318,9 +347,15 @@
           row.innerHTML = `
             <div class="pay-number">P${i}</div>
             <div class="bar">
-              <div class="tax" style="width:${federalWidth}%"></div>
-              <div class="tax" style="width:${stateWidth}%; background: #f59e0b;"></div>
-              <div class="net" style="width:${netWidth}%"></div>
+              <div class="segment tax" style="width:${federalWidth}%">
+                <span class="tooltip">Federal tax: ${formatCurrency(federalTaxAmount)}</span>
+              </div>
+              <div class="segment tax" style="width:${stateWidth}%; background: #f59e0b;">
+                <span class="tooltip">SC state tax: ${formatCurrency(stateTaxAmount)}</span>
+              </div>
+              <div class="segment net" style="width:${netWidth}%">
+                <span class="tooltip">Remaining pay: ${formatCurrency(netAmount)}</span>
+              </div>
             </div>
             <div class="amount">${formatCurrency(netAmount)} net</div>
           `;
